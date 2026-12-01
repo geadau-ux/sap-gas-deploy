@@ -290,6 +290,92 @@
               </div>
             </div>
           </div>
+
+          <!-- ID 小幫手：貼上網址自動取出 ID -->
+          <div class="border-t border-slate-100 pt-6">
+            <div class="border-2 border-orange-300 bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 md:p-7 shadow-sm">
+              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-5">
+                <h3 class="text-2xl font-black text-orange-700">🔐 ID 小幫手</h3>
+                <p class="text-sm md:text-base font-bold text-orange-500">貼上網址 ➔ 自動取出 ID ➔ 一鍵複製</p>
+              </div>
+              <div class="space-y-7">
+                <div>
+                  <label for="idh-sheet-url" class="block font-bold text-slate-600 mb-2">📊 Google 試算表網址</label>
+                  <input id="idh-sheet-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/.../edit" class="w-full bg-white border-2 border-orange-200 focus:border-orange-400 focus:outline-none rounded-xl px-4 py-3 text-slate-700 placeholder-slate-400">
+                  <div class="flex flex-wrap sm:flex-nowrap items-stretch gap-3 mt-3">
+                    <span class="bg-slate-800 text-white font-mono font-bold rounded-lg px-4 py-2 flex items-center shrink-0">SHEET_ID</span>
+                    <output id="idh-sheet-id" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 font-mono text-slate-400 break-all flex items-center">（貼上網址後顯示）</output>
+                    <button id="idh-sheet-btn" type="button" disabled class="shrink-0 font-bold rounded-lg px-5 py-2 bg-slate-300 text-white cursor-not-allowed transition">📋 複製</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="idh-folder-url" class="block font-bold text-slate-600 mb-2">📁 Google 雲端硬碟資料夾網址</label>
+                  <input id="idh-folder-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/..." class="w-full bg-white border-2 border-orange-200 focus:border-orange-400 focus:outline-none rounded-xl px-4 py-3 text-slate-700 placeholder-slate-400">
+                  <div class="flex flex-wrap sm:flex-nowrap items-stretch gap-3 mt-3">
+                    <span class="bg-slate-800 text-white font-mono font-bold rounded-lg px-4 py-2 flex items-center shrink-0">FOLDER_ID</span>
+                    <output id="idh-folder-id" class="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2 font-mono text-slate-400 break-all flex items-center">（貼上網址後顯示）</output>
+                    <button id="idh-folder-btn" type="button" disabled class="shrink-0 font-bold rounded-lg px-5 py-2 bg-slate-300 text-white cursor-not-allowed transition">📋 複製</button>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-slate-500 mt-5">複製後貼到 Apps Script「專案設定 → 指令碼屬性」，屬性名稱分別填 SHEET_ID、FOLDER_ID。</p>
+            </div>
+          </div>
+          <script>
+            (function () {
+              var PLACEHOLDER = '（貼上網址後顯示）';
+              function extract(url, kind) {
+                url = (url || '').trim();
+                if (!url) return '';
+                var m = kind === 'sheet'
+                  ? url.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{10,})/)
+                  : url.match(/\/folders\/([A-Za-z0-9_-]{10,})/);
+                if (m) return m[1];
+                m = url.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+                if (m) return m[1];
+                if (/^[A-Za-z0-9_-]{20,}$/.test(url)) return url;
+                return null;
+              }
+              function setup(kind) {
+                var input = document.getElementById('idh-' + kind + '-url');
+                var out = document.getElementById('idh-' + kind + '-id');
+                var btn = document.getElementById('idh-' + kind + '-btn');
+                function on(ok) {
+                  btn.disabled = !ok;
+                  btn.classList.toggle('bg-slate-300', !ok);
+                  btn.classList.toggle('cursor-not-allowed', !ok);
+                  btn.classList.toggle('bg-orange-500', ok);
+                  btn.classList.toggle('hover:bg-orange-600', ok);
+                }
+                function update() {
+                  var id = extract(input.value, kind);
+                  if (id === '') { out.textContent = PLACEHOLDER; out.className = out.className.replace(/text-(slate-800|red-500)/g, 'text-slate-400'); on(false); }
+                  else if (id === null) { out.textContent = kind === 'sheet' ? '找不到 ID，請確認是試算表網址' : '找不到 ID，請確認是資料夾網址'; out.className = out.className.replace(/text-(slate-400|slate-800)/g, 'text-red-500'); on(false); }
+                  else { out.textContent = id; out.className = out.className.replace(/text-(slate-400|red-500)/g, 'text-slate-800'); on(true); }
+                }
+                input.addEventListener('input', update);
+                btn.addEventListener('click', function () {
+                  var text = out.textContent;
+                  function done() {
+                    btn.textContent = '✅ 已複製';
+                    btn.classList.add('bg-green-600');
+                    setTimeout(function () { btn.textContent = '📋 複製'; btn.classList.remove('bg-green-600'); }, 2000);
+                  }
+                  function fallback() {
+                    var ta = document.createElement('textarea');
+                    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+                    document.body.appendChild(ta); ta.select();
+                    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+                    document.body.removeChild(ta);
+                    if (ok) done(); else { var r = document.createRange(); r.selectNodeContents(out); var s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = '已選取，請按 Ctrl+C'; }
+                  }
+                  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+                  else fallback();
+                });
+              }
+              setup('sheet'); setup('folder');
+            })();
+          </script>
         </div>
       </div>
     </div>
