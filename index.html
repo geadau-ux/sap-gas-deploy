@@ -2481,13 +2481,13 @@ function getFeedback(payload) {
           <h2 class="text-xl font-bold text-white flex items-center gap-2"><span>🚀</span> 第二部分：部署指南（以匯款帳戶資料表為例）</h2>
         </div>
         <div class="p-6 md:p-8 space-y-8">
-          <p class="text-slate-700">這一版<strong>不會</strong>在網頁載入時自動建表，改由您在編輯器手動執行兩個初始化函式，避免把模擬資料和真實帳戶混在一起。</p>
+          <p class="text-slate-700 border-2 border-dashed border-red-500 bg-red-50 rounded-lg px-4 py-3"><span class="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 align-middle">⚠️ 本版不同</span> 這一版<strong>不會</strong>在網頁載入時自動建表，改由您在編輯器手動執行兩個初始化函式，避免把模擬資料和真實帳戶混在一起。</p>
 
           <div class="border-l-4 border-amber-400 pl-4">
             <h3 class="text-lg font-bold text-slate-800 mb-2">步驟一：取得 ID 與設定環境變數保險箱</h3>
             <figure class="my-4 relative group">
               <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
-                <img src="" data-img="step1.jpg" alt="第一步：取得 ID 與設定環境變數保險箱 圖解" loading="lazy" class="w-full h-auto rounded-lg cursor-zoom-in" onclick="openLightbox(this.src)">
+                <div class="relative"><img src="" data-img="step1.jpg" alt="第一步：取得 ID 與設定環境變數保險箱 圖解" loading="lazy" class="w-full h-auto rounded-lg cursor-zoom-in" onclick="openLightbox(this.src)"><div aria-hidden="true" class="absolute pointer-events-none border-[3px] border-dashed border-red-500 rounded-lg" style="left:76.5%;top:41.5%;width:22.5%;height:34.5%"></div><div class="absolute pointer-events-none bg-red-600 text-white font-bold rounded-md shadow-lg px-1.5 py-1 text-[9px] sm:text-xs md:text-sm leading-tight text-center" style="left:60.5%;top:73%;width:15%">本版多一個屬性<br>NOTIFY_EMAIL<br>（選填）➜</div></div>
               </div>
               <button onclick="openLightbox(IMG['step1.jpg'])" class="absolute bottom-4 right-4 bg-slate-800/80 hover:bg-slate-900 text-white text-sm py-1.5 px-3 rounded-full shadow-lg flex items-center gap-1">🔍 放大</button>
             </figure>
@@ -2498,13 +2498,13 @@ function getFeedback(payload) {
                 <ul class="list-[circle] list-inside ml-6 mt-1 space-y-1">
                   <li><code class="bg-slate-100 px-1 rounded text-pink-600">SHEET_ID</code>：值填入試算表 ID。</li>
                   <li><code class="bg-slate-100 px-1 rounded text-pink-600">FOLDER_ID</code>：值填入資料夾 ID。</li>
-                  <li><code class="bg-slate-100 px-1 rounded text-pink-600">NOTIFY_EMAIL</code>（選填）：承辦人信箱，每份 PDF 會寄一份副本；不需要可以不加。</li>
+                  <li class="border-2 border-dashed border-red-500 bg-red-50 rounded-lg px-3 py-2 my-1 list-none -ml-6"><span class="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 align-middle">⚠️ 本版不同</span> <code class="bg-white px-1 rounded text-pink-600">NOTIFY_EMAIL</code>（選填）：承辦人信箱，每份 PDF 會寄一份副本；不需要可以不加。<span class="block text-xs text-red-700 mt-1">圖解只畫了 SHEET_ID、FOLDER_ID 兩個，這一版多這一個。</span></li>
                 </ul>
               </li>
               <li>按「儲存指令碼屬性」。</li>
             </ul>
             <p class="mt-3 text-sm text-amber-700">💡 不確定 ID 是哪一段？到「0. 環境準備」分頁的「🔐 ID 小幫手」貼上網址，就會自動取出。</p>
-            <p class="mt-2 text-sm text-slate-500">也可以先做步驟二，再執行 <code class="bg-slate-100 px-1 rounded text-pink-600">initScriptPropertiesTemplate</code> 自動建立三個屬性名稱，然後回到這裡把「請貼上…」換成真實 ID。已存在的屬性不會被覆蓋。</p>
+            <p class="mt-3 text-sm text-slate-700 border-2 border-dashed border-red-500 bg-red-50 rounded-lg px-4 py-3"><span class="inline-flex items-center gap-1 bg-red-600 text-white text-xs font-bold rounded-full px-2 py-0.5 align-middle">⚠️ 本版不同</span> 也可以先做步驟二，再執行 <code class="bg-slate-100 px-1 rounded text-pink-600">initScriptPropertiesTemplate</code> 自動建立三個屬性名稱，然後回到這裡把「請貼上…」換成真實 ID。已存在的屬性不會被覆蓋。</p>
           </div>
 
           <div class="pl-0">
