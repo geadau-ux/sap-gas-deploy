@@ -4189,5 +4189,465 @@ function maskMessage_(msg) {
     })();
   </script>
 
+
+  <!-- ===== 閱讀輔助（UDL）：左下角按鈕與設定面板 ===== -->
+  <style>
+    #udl-btn, #udl-panel, #udl-chunknav, #udl-tip { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    #udl-btn {
+      position: fixed; z-index: 85;
+      left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; gap: 8px;
+      background: #fffdf6; color: #3f362e; border: 2.5px solid #5a4d41; border-radius: 14px;
+      box-shadow: 4px 4px 0 #5a4d41; padding: 10px 18px; font-size: 17px; font-weight: 700; cursor: pointer;
+    }
+    #udl-btn:hover { background: #fff6dc; }
+    #udl-btn .udl-aa { font-family: Georgia, serif; font-size: 20px; }
+    #udl-btn:focus-visible, #udl-panel button:focus-visible, #udl-chunknav button:focus-visible, .udl-g:focus-visible { outline: 3px solid #d08a9c; outline-offset: 2px; }
+    #udl-panel {
+      position: fixed; z-index: 86;
+      left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+      width: min(350px, calc(100vw - 32px)); max-height: calc(100vh - 110px); overflow-y: auto;
+      background: #fffdf6; color: #3f362e; border: 2.5px solid #5a4d41; border-radius: 22px;
+      box-shadow: 5px 5px 0 rgba(90, 77, 65, .35); padding: 22px 22px 18px; font-size: 15px; line-height: 1.5;
+    }
+    #udl-panel h2 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: .04em; }
+    #udl-panel .udl-sub { margin: 0; color: #7a6f64; font-size: 14px; }
+    #udl-panel .udl-grp { border-top: 2px dashed #ddd3bd; padding: 12px 0 4px; margin-top: 12px; }
+    #udl-panel h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+    #udl-panel .udl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    #udl-panel .udl-pill {
+      background: #fff; color: #3f362e; border: 2.5px solid #5a4d41; border-radius: 12px;
+      padding: 7px 14px; font-size: 15px; font-weight: 600; letter-spacing: .06em; cursor: pointer; min-height: 40px;
+    }
+    #udl-panel .udl-pill:hover { background: #f6f1e4; }
+    #udl-panel .udl-pill[aria-pressed="true"] { background: #c8e6b9; }
+    #udl-font-val { font-size: 22px; font-weight: 500; min-width: 4em; text-align: center; font-variant-numeric: tabular-nums; }
+    #udl-panel .udl-sw {
+      width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid #5a4d41; cursor: pointer; padding: 0;
+      background-clip: padding-box;
+    }
+    #udl-panel .udl-sw[aria-pressed="true"] { box-shadow: 0 0 0 3px #fffdf6, 0 0 0 6px #d08a9c; }
+    #udl-panel details { border-top: 2px dashed #ddd3bd; margin-top: 12px; padding-top: 10px; }
+    #udl-panel summary { color: #5b84b8; font-weight: 700; cursor: pointer; }
+    #udl-panel dl { margin: 10px 0 0; font-size: 14px; }
+    #udl-panel dt { font-weight: 700; margin-top: 8px; }
+    #udl-panel dt small { font-weight: 400; color: #8a7f73; margin-left: 6px; }
+    #udl-panel dd { margin: 2px 0 0; color: #5b5148; }
+
+    #udl-guide {
+      position: fixed; left: 0; right: 0; z-index: 70; height: 2.6em; pointer-events: none;
+      background: rgba(255, 221, 87, .22); border-top: 2px solid rgba(214, 158, 0, .7); border-bottom: 2px solid rgba(214, 158, 0, .7);
+    }
+    #udl-chunknav {
+      position: fixed; z-index: 84; left: 50%; transform: translateX(-50%);
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; gap: 10px;
+      background: #fffdf6; color: #3f362e; border: 2.5px solid #5a4d41; border-radius: 14px;
+      box-shadow: 4px 4px 0 rgba(90, 77, 65, .35); padding: 6px 8px; font-size: 15px; font-weight: 700;
+    }
+    #udl-chunknav button {
+      background: #fff; border: 2px solid #5a4d41; border-radius: 10px; padding: 6px 12px;
+      font: inherit; color: inherit; cursor: pointer; min-height: 40px;
+    }
+    #udl-chunknav button:disabled { opacity: .35; cursor: default; }
+    #udl-num { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; }
+    #udl-tip {
+      position: fixed; z-index: 120; max-width: min(320px, calc(100vw - 24px));
+      background: #3f362e; color: #fffdf6; border-radius: 12px; padding: 10px 14px; font-size: 15px; line-height: 1.6;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+    }
+    #udl-tip b { color: #ffe08a; }
+    #udl-btn[hidden], #udl-panel[hidden], #udl-guide[hidden], #udl-chunknav[hidden], #udl-tip[hidden] { display: none !important; }
+
+    /* 行距 */
+    html.udl-lh1 main :is(p, li, td, th, label, h2, h3, h4, dd) { line-height: 1.95 !important; }
+    html.udl-lh2 main :is(p, li, td, th, label, h2, h3, h4, dd) { line-height: 2.4 !important; }
+    /* 底色 */
+    html.udl-tint body { background: var(--udl-bg) !important; }
+    html.udl-tint :is(main, header) .bg-white, html.udl-tint header.bg-white { background-color: var(--udl-card) !important; }
+    html.udl-tint main .bg-slate-50 { background-color: var(--udl-bg) !important; }
+    html.udl-dark body { background: #0b0d10 !important; }
+    html.udl-dark :is(main, header, footer) { filter: invert(1) hue-rotate(180deg); }
+    html.udl-dark :is(main, header, footer) img { filter: invert(1) hue-rotate(180deg); }
+    /* 高對比 */
+    html.udl-contrast :is(main, header, footer) { filter: contrast(1.18); }
+    html.udl-dark.udl-contrast :is(main, header, footer) { filter: invert(1) hue-rotate(180deg) contrast(1.18); }
+    html.udl-contrast main :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-gray-500, .text-gray-600) { color: #1e293b !important; }
+    html.udl-contrast main :is(p, li, h2, h3, h4) { font-weight: 500; }
+    /* 難詞解釋與注音 */
+    html.udl-gloss .udl-g { border-bottom: 2px dotted #b45309; background: rgba(253, 230, 138, .45); border-radius: 3px; cursor: help; }
+    html:not(.udl-zy) .udl-w rt { display: none; }
+    .udl-w rt { font-size: .5em; color: #b45309; font-weight: 400; letter-spacing: 0; }
+    /* 分段聚焦 */
+    html.udl-focus main .tab-content > *, html.udl-focus main .tab-content .space-y-8 > * { opacity: .3; transition: opacity .2s; }
+    html.udl-focus main .tab-content > :is(:hover, :focus-within), html.udl-focus main .tab-content .space-y-8 > :is(:hover, :focus-within) { opacity: 1; }
+    html.udl-focus main .tab-content > .udl-simple-box { opacity: 1; }
+    /* 分次呈現 */
+    .udl-chunk-hide { display: none !important; }
+    /* 文本簡化 */
+    .udl-simple-box { display: none; }
+    html.udl-simple .udl-simple-box { display: block; }
+    html.udl-simple main .tab-content p.text-lg { display: none; }
+    .udl-simple-box { background: #fffdf6; border: 2.5px solid #5a4d41; border-radius: 18px; padding: 18px 22px; color: #3f362e; }
+    .udl-simple-box h3 { margin: 0 0 8px; font-size: 1.1rem; font-weight: 800; }
+    .udl-simple-box ol { margin: 0; padding-left: 1.4em; font-size: 1.15rem; line-height: 1.9; }
+    @media (prefers-reduced-motion: reduce) { html.udl-focus main * { transition: none !important; } }
+  </style>
+
+  <button type="button" id="udl-btn" aria-expanded="false" aria-controls="udl-panel"><span class="udl-aa">Aa</span> 閱讀設定</button>
+
+  <section id="udl-panel" hidden role="dialog" aria-label="閱讀輔助設定">
+    <h2>閱讀輔助設定</h2>
+    <p class="udl-sub">依自己的需要調整，設定會記住。</p>
+
+    <div class="udl-grp">
+      <h3>字級大小</h3>
+      <div class="udl-row">
+        <button type="button" class="udl-pill" data-font="-1" aria-label="縮小字級">A－ 縮小</button>
+        <span id="udl-font-val" aria-live="polite">100%</span>
+        <button type="button" class="udl-pill" data-font="1" aria-label="放大字級">A＋ 放大</button>
+      </div>
+    </div>
+
+    <div class="udl-grp">
+      <h3>行距</h3>
+      <div class="udl-row">
+        <button type="button" class="udl-pill" data-lh="0">標準</button>
+        <button type="button" class="udl-pill" data-lh="1">寬鬆</button>
+        <button type="button" class="udl-pill" data-lh="2">更寬</button>
+      </div>
+    </div>
+
+    <div class="udl-grp">
+      <h3>底色</h3>
+      <div class="udl-row" id="udl-swatches"></div>
+    </div>
+
+    <div class="udl-grp">
+      <h3>顯示輔助</h3>
+      <div class="udl-row">
+        <button type="button" class="udl-pill" data-tog="contrast">高對比顯示</button>
+        <button type="button" class="udl-pill" data-tog="guide">閱讀引導線</button>
+        <button type="button" class="udl-pill" data-tog="gloss">難詞解釋</button>
+      </div>
+    </div>
+
+    <div class="udl-grp">
+      <h3>閱讀方式</h3>
+      <div class="udl-row">
+        <button type="button" class="udl-pill" data-tog="focus">分段聚焦</button>
+        <button type="button" class="udl-pill" data-tog="chunk">分次呈現</button>
+        <button type="button" class="udl-pill" data-tog="simple">文本簡化</button>
+        <button type="button" class="udl-pill" data-tog="zhuyin">難詞加注音</button>
+      </div>
+    </div>
+
+    <details>
+      <summary>看全部難詞解釋</summary>
+      <dl id="udl-gloss-list"></dl>
+    </details>
+
+    <div class="udl-grp">
+      <button type="button" class="udl-pill" id="udl-reset">還原全部設定</button>
+    </div>
+  </section>
+
+  <div id="udl-guide" hidden></div>
+  <div id="udl-tip" hidden role="tooltip"></div>
+  <nav id="udl-chunknav" hidden aria-label="分次呈現">
+    <button type="button" id="udl-prev">◀ 上一段</button>
+    <span id="udl-num"></span>
+    <button type="button" id="udl-next">下一段 ▶</button>
+  </nav>
+
+  <script>
+    (function () {
+      var KEY = 'udl-settings-v1';
+      var DEF = { font: 100, lh: 0, bg: 0, contrast: false, guide: false, gloss: false, focus: false, chunk: false, simple: false, zhuyin: false };
+      var S = Object.assign({}, DEF);
+      try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+      function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+      var root = document.documentElement;
+      var $ = function (id) { return document.getElementById(id); };
+
+      var BGS = [
+        { name: '預設', swatch: '#f4f1e8' },
+        { name: '白色', swatch: '#ffffff', bg: '#ffffff', card: '#ffffff' },
+        { name: '淡黃', swatch: '#fff6d2', bg: '#fdf3cf', card: '#fffbea' },
+        { name: '淡藍', swatch: '#e3eefb', bg: '#dde9f8', card: '#f3f8fe' },
+        { name: '淡綠', swatch: '#e3f1e1', bg: '#dcecd9', card: '#f2f9f1' },
+        { name: '深色', swatch: '#1a1b1f', dark: true }
+      ];
+
+      // 難詞：解釋（def）與注音（zy，每個字一組，用空白分開）
+      var TERMS = {
+        'Google Apps Script': { def: 'Google 提供的線上寫程式工具，可以讓試算表、雲端硬碟、Gmail 自動做事。簡稱 GAS。' },
+        'GAS': { def: 'Google Apps Script 的簡稱：Google 提供的線上寫程式工具，可以讓試算表、雲端硬碟自動做事。' },
+        '指令碼屬性': { def: 'Apps Script「專案設定」裡存放 ID 的地方，像一個保險箱。程式從這裡讀 ID，程式碼裡就不用寫出來。', zy: 'ㄓˇ ㄌㄧㄥˋ ㄇㄚˇ ㄕㄨˇ ㄒㄧㄥˋ' },
+        '環境變數': { def: '存放在程式外面的設定值（例如 SHEET_ID）。換資料時改設定就好，不用改程式碼。', zy: 'ㄏㄨㄢˊ ㄐㄧㄥˋ ㄅㄧㄢˋ ㄕㄨˋ' },
+        '試算表': { def: '像 Excel 的表格檔案，這裡指 Google 試算表（Google Sheets）。', zy: 'ㄕˋ ㄙㄨㄢˋ ㄅㄧㄠˇ' },
+        '雲端硬碟': { def: 'Google 雲端硬碟（Google Drive），把檔案存在網路上的空間。', zy: 'ㄩㄣˊ ㄉㄨㄢ ㄧㄥˋ ㄉㄧㄝˊ' },
+        '部署': { def: '把寫好的程式發布成一個網址，讓別人可以打開使用。', zy: 'ㄅㄨˋ ㄕㄨˇ' },
+        '渲染': { def: '把資料「畫」成畫面，例如把填好的內容即時排成證書的樣子。', zy: 'ㄒㄩㄢˋ ㄖㄢˇ' },
+        '歸檔': { def: '把檔案依規則放進該放的資料夾或分頁。', zy: 'ㄍㄨㄟ ㄉㄤˇ' },
+        '初始化': { def: '第一次使用前，先建立好需要的分頁、欄位或設定。', zy: 'ㄔㄨ ㄕˇ ㄏㄨㄚˋ' },
+        '授權': { def: '第一次執行程式時，同意它存取你的試算表、雲端硬碟或寄信。', zy: 'ㄕㄡˋ ㄑㄩㄢˊ' },
+        '公式注入': { def: '在試算表儲存格輸入以 = 開頭的內容，讓它被當成公式執行的風險。', zy: 'ㄍㄨㄥ ㄕˋ ㄓㄨˋ ㄖㄨˋ' },
+        'Hardcode': { def: '把固定的值（像 ID、密碼）直接寫死在程式碼裡。換資料就要改程式，也容易外洩。' },
+        'Prompt': { def: '給 AI 的指令或提問文字。' },
+        'API Key': { def: '使用某些線上服務（例如 Gemini）的「鑰匙」，要保密，不能公開。' },
+        'Base64': { def: '把圖片等檔案轉成一長串文字的方法，方便從網頁傳到後端。' },
+        'CRUD': { def: '資料的四種基本動作：新增（Create）、讀取（Read）、更新（Update）、刪除（Delete）。' },
+        'Mock API': { def: '模擬後端的假資料，讓網頁還沒部署也能先預覽測試。' },
+        'XSS': { def: '有人在輸入欄位放進惡意程式碼，讓網頁執行它的一種攻擊。' },
+        '匯款': { zy: 'ㄏㄨㄟˋ ㄎㄨㄢˇ' },
+        '存摺': { zy: 'ㄘㄨㄣˊ ㄓㄜˊ' },
+        '遮蔽': { zy: 'ㄓㄜ ㄅㄧˋ' },
+        '截止': { zy: 'ㄐㄧㄝˊ ㄓˇ' }
+      };
+      var WORDS = Object.keys(TERMS).sort(function (a, b) { return b.length - a.length; });
+      var RE = new RegExp(WORDS.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|'), 'g');
+
+      // 文本簡化：各分頁的三句重點
+      var SIMPLE = {
+        tabw: ['打開兩個 AI 事件網站，快速看事件標題。', '挑一則讓你在意的事件。', '跟組員說：發生了什麼事？為什麼在意？'],
+        tab0: ['在雲端硬碟建一個資料夾。', '在資料夾裡建一份試算表、一份文件。', '重要檔案加星號、資料夾換顏色，比較好找。'],
+        tab1: ['網頁可以當場做出證書或收據的圖片。', '圖片和資料會存進你自己的雲端硬碟和試算表。', '照著做：設定 ID → 貼程式碼 → 部署。'],
+        tab2: ['家長可以在網頁上傳照片、用手指簽名。', '檔案依座號分資料夾，紀錄依日期分頁。', '改試算表裡的 TRUE / FALSE，就能開關按鈕。'],
+        tab3: ['題目放在試算表裡，網頁會自動讀取。', '學生交卷後，選擇題自動批改。', '老師在試算表寫回饋，學生可以上網查詢。'],
+        tab4: ['講師、來賓在網頁填匯款帳戶，拍存摺封面。', '系統自動編號、存檔、做成 PDF 並寄出。', '試算表和資料夾只給承辦人看，保護個資。']
+      };
+      Object.keys(SIMPLE).forEach(function (id) {
+        var tab = $(id);
+        if (!tab) return;
+        var box = document.createElement('div');
+        box.className = 'udl-simple-box';
+        var h = document.createElement('h3');
+        h.textContent = '📌 這一頁的重點';
+        var ol = document.createElement('ol');
+        SIMPLE[id].forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
+        box.appendChild(h); box.appendChild(ol);
+        tab.insertBefore(box, tab.firstChild);
+      });
+
+      // 底色色票
+      var sw = $('udl-swatches');
+      BGS.forEach(function (b, i) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'udl-sw';
+        btn.dataset.bg = i;
+        btn.style.background = b.swatch;
+        btn.setAttribute('aria-label', '底色：' + b.name);
+        btn.title = b.name;
+        sw.appendChild(btn);
+      });
+
+      // 全部難詞解釋清單
+      var dl = $('udl-gloss-list');
+      WORDS.slice().sort(function (a, b) { return a.localeCompare(b, 'zh-Hant'); }).forEach(function (w) {
+        var t = TERMS[w];
+        if (!t.def) return;
+        var dt = document.createElement('dt');
+        dt.textContent = w;
+        if (t.zy) { var sm = document.createElement('small'); sm.textContent = t.zy; dt.appendChild(sm); }
+        var dd = document.createElement('dd');
+        dd.textContent = t.def;
+        dl.appendChild(dt); dl.appendChild(dd);
+      });
+
+      // 標記難詞（只做一次）：每個分頁第一次出現的詞加解釋，所有出現處都可加注音
+      var marked = false;
+      function makeWord(w, gloss) {
+        var t = TERMS[w];
+        var s = document.createElement('span');
+        s.className = 'udl-w';
+        var zys = t.zy ? t.zy.split(' ') : [];
+        var chars = Array.from(w);
+        if (zys.length && zys.length === chars.length) {
+          var r = document.createElement('ruby');
+          chars.forEach(function (c, i) {
+            r.appendChild(document.createTextNode(c));
+            var rt = document.createElement('rt');
+            rt.textContent = zys[i];
+            r.appendChild(rt);
+          });
+          s.appendChild(r);
+        } else {
+          s.textContent = w;
+        }
+        if (gloss) {
+          s.classList.add('udl-g');
+          s.dataset.term = w;
+        }
+        return s;
+      }
+      function markTerms() {
+        if (marked) return;
+        marked = true;
+        var sections = [document.querySelector('header')].concat(Array.prototype.slice.call(document.querySelectorAll('main .tab-content')));
+        sections.forEach(function (sec) {
+          if (!sec) return;
+          var seen = {};
+          var walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (n) {
+              var p = n.parentElement;
+              if (!p || p.closest('pre, code, script, style, textarea, button, a, select, option, output, svg, .udl-w, .udl-simple-box')) return NodeFilter.FILTER_REJECT;
+              RE.lastIndex = 0;
+              return RE.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+          });
+          var nodes = [];
+          while (walker.nextNode()) nodes.push(walker.currentNode);
+          nodes.forEach(function (n) {
+            var text = n.nodeValue, last = 0, m, frag = document.createDocumentFragment();
+            RE.lastIndex = 0;
+            while ((m = RE.exec(text))) {
+              var w = m[0];
+              frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+              var gloss = !!TERMS[w].def && !seen[w];
+              if (gloss) seen[w] = true;
+              frag.appendChild(makeWord(w, gloss));
+              last = m.index + w.length;
+            }
+            frag.appendChild(document.createTextNode(text.slice(last)));
+            n.parentNode.replaceChild(frag, n);
+          });
+        });
+      }
+
+      // 難詞解釋小卡
+      var tip = $('udl-tip');
+      function showTip(el) {
+        var t = TERMS[el.dataset.term];
+        tip.textContent = '';
+        var b = document.createElement('b');
+        b.textContent = el.dataset.term + (t.zy ? '（' + t.zy + '）' : '');
+        tip.appendChild(b);
+        tip.appendChild(document.createElement('br'));
+        tip.appendChild(document.createTextNode(t.def));
+        tip.hidden = false;
+        var r = el.getBoundingClientRect();
+        var w = tip.offsetWidth, h = tip.offsetHeight;
+        var left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), window.innerWidth - w - 12);
+        var top = r.bottom + 8;
+        if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 8);
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+      }
+      function hideTip() { tip.hidden = true; }
+      document.addEventListener('click', function (e) {
+        var g = e.target.closest && e.target.closest('.udl-g');
+        if (g && S.gloss) { e.preventDefault(); showTip(g); return; }
+        if (!tip.contains(e.target)) hideTip();
+      });
+      document.addEventListener('keydown', function (e) {
+        var g = e.target.closest && e.target.closest('.udl-g');
+        if (g && S.gloss && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showTip(g); }
+      });
+      window.addEventListener('scroll', hideTip, { passive: true });
+
+      // 閱讀引導線
+      var guide = $('udl-guide');
+      function moveGuide(y) { guide.style.top = (y - guide.offsetHeight / 2) + 'px'; }
+      document.addEventListener('mousemove', function (e) { if (S.guide) moveGuide(e.clientY); }, { passive: true });
+      document.addEventListener('touchmove', function (e) { if (S.guide && e.touches[0]) moveGuide(e.touches[0].clientY); }, { passive: true });
+
+      // 分次呈現
+      var chunkIdx = 0;
+      var nav = $('udl-chunknav');
+      function activeTab() { return document.querySelector('main .tab-content:not(.hidden)'); }
+      function chunks(t) { return Array.prototype.filter.call(t.children, function (e) { return !e.classList.contains('udl-simple-box'); }); }
+      function renderChunk() {
+        Array.prototype.forEach.call(document.querySelectorAll('.udl-chunk-hide'), function (e) { e.classList.remove('udl-chunk-hide'); });
+        var t = activeTab();
+        if (!S.chunk || !t) { nav.hidden = true; return; }
+        var kids = chunks(t);
+        chunkIdx = Math.max(0, Math.min(chunkIdx, kids.length - 1));
+        kids.forEach(function (k, i) { if (i !== chunkIdx) k.classList.add('udl-chunk-hide'); });
+        $('udl-num').textContent = (chunkIdx + 1) + ' / ' + kids.length;
+        $('udl-prev').disabled = chunkIdx === 0;
+        $('udl-next').disabled = chunkIdx === kids.length - 1;
+        nav.hidden = false;
+      }
+      function goChunk(d) {
+        chunkIdx += d;
+        renderChunk();
+        var t = activeTab();
+        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      $('udl-prev').addEventListener('click', function () { goChunk(-1); });
+      $('udl-next').addEventListener('click', function () { goChunk(1); });
+
+      var origSwitch = window.switchTab;
+      window.switchTab = function (tabId, btn) {
+        origSwitch(tabId, btn);
+        chunkIdx = 0;
+        renderChunk();
+        hideTip();
+      };
+
+      // 套用設定
+      function apply() {
+        root.style.fontSize = S.font === 100 ? '' : S.font + '%';
+        $('udl-font-val').textContent = S.font + '%';
+        root.classList.toggle('udl-lh1', S.lh === 1);
+        root.classList.toggle('udl-lh2', S.lh === 2);
+        var b = BGS[S.bg] || BGS[0];
+        root.classList.toggle('udl-tint', !!b.bg);
+        if (b.bg) { root.style.setProperty('--udl-bg', b.bg); root.style.setProperty('--udl-card', b.card); }
+        root.classList.toggle('udl-dark', !!b.dark);
+        root.classList.toggle('udl-contrast', S.contrast);
+        guide.hidden = !S.guide;
+        if (S.guide && !guide.style.top) moveGuide(window.innerHeight / 2);
+        if (S.gloss || S.zhuyin) markTerms();
+        root.classList.toggle('udl-gloss', S.gloss);
+        root.classList.toggle('udl-zy', S.zhuyin);
+        Array.prototype.forEach.call(document.querySelectorAll('.udl-g'), function (g) {
+          if (S.gloss) { g.tabIndex = 0; g.setAttribute('role', 'button'); }
+          else { g.removeAttribute('tabindex'); g.removeAttribute('role'); }
+        });
+        if (!S.gloss) hideTip();
+        root.classList.toggle('udl-focus', S.focus);
+        root.classList.toggle('udl-simple', S.simple);
+        renderChunk();
+
+        Array.prototype.forEach.call(document.querySelectorAll('#udl-panel [data-lh]'), function (e) { e.setAttribute('aria-pressed', String(Number(e.dataset.lh) === S.lh)); });
+        Array.prototype.forEach.call(document.querySelectorAll('#udl-panel [data-bg]'), function (e) { e.setAttribute('aria-pressed', String(Number(e.dataset.bg) === S.bg)); });
+        Array.prototype.forEach.call(document.querySelectorAll('#udl-panel [data-tog]'), function (e) { e.setAttribute('aria-pressed', String(!!S[e.dataset.tog])); });
+      }
+
+      $('udl-panel').addEventListener('click', function (e) {
+        var t = e.target.closest('button');
+        if (!t) return;
+        if (t.dataset.font) S.font = Math.max(80, Math.min(160, S.font + Number(t.dataset.font) * 10));
+        else if (t.dataset.lh) S.lh = Number(t.dataset.lh);
+        else if (t.dataset.bg) S.bg = Number(t.dataset.bg);
+        else if (t.dataset.tog) S[t.dataset.tog] = !S[t.dataset.tog];
+        else if (t.id === 'udl-reset') { S = Object.assign({}, DEF); chunkIdx = 0; }
+        else return;
+        save();
+        apply();
+      });
+
+      // 開關面板
+      var btn = $('udl-btn'), panel = $('udl-panel');
+      function setOpen(open) {
+        panel.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+      }
+      btn.addEventListener('click', function () { setOpen(panel.hidden); });
+      document.addEventListener('click', function (e) {
+        if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { if (!panel.hidden) { setOpen(false); btn.focus(); } hideTip(); }
+      });
+
+      apply();
+    })();
+  </script>
+
 </body>
 </html>
