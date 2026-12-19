@@ -20,6 +20,7 @@
     .fade-in { animation: fadeIn 0.4s ease-in-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   </style>
+<meta name="app-version" content="2026-12-19 19:32">
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 <!-- 頂部標題區 -->
@@ -3925,6 +3926,7 @@ function maskMessage_(msg) {
         <span aria-hidden="true" class="opacity-50">·</span>
         <a href="https://drive.google.com/drive/folders/1QNEh5DmGykrrNPMBnJ1jyEnpJ9eMIVTY?usp=drive_link" target="_blank" rel="noopener noreferrer" class="opacity-70 hover:opacity-100 hover:text-slate-600 hover:underline underline-offset-4 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 rounded px-1 transition">後台</a>
       </nav>
+      <p class="text-xs text-slate-400"><button type="button" id="app-ver-btn">版本 <span class="upd-ver">2026-12-19 19:32</span></button></p>
     </div>
   </footer>
 
@@ -4646,6 +4648,147 @@ function maskMessage_(msg) {
       });
 
       apply();
+    })();
+  </script>
+
+
+  <!-- ===== 版本號與自動更新提醒 ===== -->
+  <style>
+    #upd-bar, #upd-toast { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+    #upd-bar {
+      position: fixed; z-index: 110; left: 0; right: 0; top: 0;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+      background: #1f3354; color: #fff; box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+    }
+    #upd-bar .upd-in { max-width: 72rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+    #upd-bar .upd-msg { flex: 1 1 18rem; min-width: 0; font-size: 15px; line-height: 1.6; }
+    #upd-bar .upd-warn { display: block; color: #ffd98a; font-size: 13px; margin-top: 2px; }
+    #upd-bar .upd-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+    #upd-bar button { min-height: 44px; padding: 8px 16px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    #upd-now { background: #ffd24d; color: #1f3354; border: 0; }
+    #upd-now:hover { background: #ffdf7a; }
+    #upd-later { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .7); }
+    #upd-later:hover { background: rgba(255, 255, 255, .12); }
+    .upd-ver { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #upd-toast {
+      position: fixed; z-index: 111; left: 50%; transform: translateX(-50%);
+      top: calc(16px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 32px);
+      background: #3f362e; color: #fffdf6; border-radius: 12px; padding: 10px 18px; font-size: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+    }
+    #app-ver-btn { background: none; border: 0; padding: 4px 8px; margin: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
+    #app-ver-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+    #app-ver-btn:focus-visible, #upd-bar button:focus-visible { outline: 3px solid #ffd24d; outline-offset: 2px; }
+    #app-ver-btn.is-local { cursor: default; text-decoration: none; }
+    #upd-bar[hidden], #upd-toast[hidden], #upd-busy[hidden] { display: none !important; }
+    /* 頁尾最後一行留出空間，不被左下、右下的浮動按鈕蓋住 */
+    footer { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important; }
+  </style>
+
+  <div id="upd-bar" hidden role="alert">
+    <div class="upd-in">
+      <p class="upd-msg" style="margin:0">
+        網站已更新到新版本（<span class="upd-ver" id="upd-new"></span>），你看到的是舊版（<span class="upd-ver" id="upd-old"></span>）。
+        <span class="upd-warn" id="upd-busy" hidden>頁面還有內容在處理，請等它完成後再按「立即更新」。</span>
+      </p>
+      <div class="upd-acts">
+        <button type="button" id="upd-now">立即更新</button>
+        <button type="button" id="upd-later">稍後</button>
+      </div>
+    </div>
+  </div>
+  <div id="upd-toast" hidden role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var meta = document.querySelector('meta[name="app-version"]');
+      var CURRENT = meta ? meta.content.trim() : '';
+      var DISMISS_KEY = 'app-update-dismissed';
+      var isLocal = location.protocol === 'file:';
+      var bar = document.getElementById('upd-bar');
+      var toast = document.getElementById('upd-toast');
+      var verBtn = document.getElementById('app-ver-btn');
+      var latest = '';
+      var lastCheck = 0;
+      var toastTimer = null;
+
+      if (verBtn) {
+        verBtn.querySelector('.upd-ver').textContent = CURRENT;
+        if (isLocal) { verBtn.classList.add('is-local'); verBtn.title = '本機開啟的檔案不檢查更新'; }
+        else verBtn.title = '點一下檢查是否有新版本';
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.hidden = true; }, 3000);
+      }
+
+      // 頁面是否還有內容在處理（例如送出中、上傳中）
+      function isBusy() {
+        return !!window.appBusy || !!document.querySelector('[aria-busy="true"]');
+      }
+
+      function getDismissed() { try { return localStorage.getItem(DISMISS_KEY) || ''; } catch (e) { return ''; } }
+      function setDismissed(v) { try { localStorage.setItem(DISMISS_KEY, v); } catch (e) {} }
+
+      function showBar(v) {
+        latest = v;
+        document.getElementById('upd-new').textContent = v;
+        document.getElementById('upd-old').textContent = CURRENT;
+        document.getElementById('upd-busy').hidden = !isBusy();
+        bar.hidden = false;
+      }
+
+      // 抓伺服器上最新的檔案，讀出 app-version（跳過暫存）
+      function fetchLatestVersion() {
+        var url = location.origin + location.pathname + '?_check=' + Date.now();
+        return fetch(url, { cache: 'no-store' }).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        }).then(function (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var m = doc.querySelector('meta[name="app-version"]');
+          if (!m || !m.content.trim()) throw new Error('找不到版本號');
+          return m.content.trim();
+        });
+      }
+
+      function check(manual) {
+        if (isLocal || !CURRENT) return;
+        lastCheck = Date.now();
+        fetchLatestVersion().then(function (v) {
+          if (v > CURRENT) {
+            if (manual || v !== getDismissed()) showBar(v);
+          } else if (manual) {
+            showToast('已是最新版本（' + CURRENT + '）');
+          }
+        }).catch(function () {
+          if (manual) showToast('暫時無法檢查更新');
+        });
+      }
+
+      document.getElementById('upd-now').addEventListener('click', function () {
+        if (isBusy()) {
+          document.getElementById('upd-busy').hidden = false;
+          showToast('請等頁面處理完成再更新');
+          return;
+        }
+        location.replace(location.origin + location.pathname + '?v=' + encodeURIComponent(latest) + location.hash);
+      });
+      document.getElementById('upd-later').addEventListener('click', function () {
+        setDismissed(latest);
+        bar.hidden = true;
+      });
+      if (verBtn) verBtn.addEventListener('click', function () { if (!isLocal) check(true); });
+
+      if (!isLocal) {
+        setTimeout(function () { check(false); }, 3000);
+        setInterval(function () { if (!document.hidden) check(false); }, 10 * 60 * 1000);
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && Date.now() - lastCheck > 30 * 1000) check(false);
+        });
+      }
     })();
   </script>
 
